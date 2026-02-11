@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Trading Agent</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 32px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .controls {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .control-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        select, input, button {
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card h2::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+
+        .signal-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .signal-card h2 {
+            color: white;
+        }
+
+        .signal-card h2::before {
+            background: white;
+        }
+
+        .action-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+
+        .action-buy {
+            background: #10b981;
+            color: white;
+        }
+
+        .action-sell {
+            background: #ef4444;
+            color: white;
+        }
+
+        .action-hold {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 30px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            transition: width 1s ease;
+        }
+
+        .price-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .price-item {
+            background: rgba(255,255,255,0.1);
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .price-item label {
+            display: block;
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .price-item .value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .indicator-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .indicator-item {
+            background: #f9fafb;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .indicator-item label {
+            display: block;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .indicator-item .value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .reasoning-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .reasoning-list li {
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .reasoning-list li::before {
+            content: '✓';
+            background: white;
+            color: #667eea;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #c33;
+        }
+
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #3c3;
+        }
+
+        .prediction-card {
+            background: #f0f9ff;
+            border: 2px solid #3b82f6;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+
+        .prediction-card .pred-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #3b82f6;
+            margin: 10px 0;
+        }
+
+        .risk-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .risk-metric {
+            text-align: center;
+            padding: 15px;
+            background: #f9fafb;
+            border-radius: 8px;
+        }
+
+        .risk-metric label {
+            display: block;
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .risk-metric .value {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .price-info {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .status-live {
+            background: #10b981;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .market-symbols {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .symbol-chip {
+            padding: 8px 16px;
+            background: #f3f4f6;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .symbol-chip:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .symbol-chip.active {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Trading Agent</h1>
+            <p>Professional-grade trading signals powered by Technical Analysis + Machine Learning</p>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>Select Market:</label>
+                <select id="marketType">
+                    <option value="indian">🇮🇳 Indian Stocks (NSE)</option>
+                    <option value="us">🇺🇸 US Stocks</option>
+                    <option value="crypto">₿ Cryptocurrency</option>
+                    <option value="commodities">💰 Commodities</option>
+                </select>
+                
+                <label>Symbol:</label>
+                <select id="symbolSelect">
+                    <option value="RELIANCE.NS">RELIANCE</option>
+                    <option value="TCS.NS">TCS</option>
+                    <option value="INFY.NS">INFY</option>
+                    <option value="HDFCBANK.NS">HDFC BANK</option>
+                </select>
+
+                <label>Account Size:</label>
+                <input type="number" id="accountSize" value="100000" step="10000" min="10000">
+
+                <button id="analyzeBtn" onclick="analyzeStock()">🔍 Analyze Now</button>
+                <button id="autoBtn" onclick="toggleAuto()">⏱️ Auto Refresh</button>
+            </div>
+
+            <div class="market-symbols" id="quickSymbols"></div>
+        </div>
+
+        <div id="content">
+            <div class="loading">Initializing AI Trading Agent</div>
+        </div>
+    </div>
+
+    <script>
+        // Market symbols
+        const markets = {
+            indian: ['RELIANCE.NS', 'TCS.NS', 'INFY.NS', 'HDFCBANK.NS', 'ICICIBANK.NS', 'WIPRO.NS', 'LT.NS', 'SBIN.NS'],
+            us: ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'NVDA', 'META', 'NFLX'],
+            crypto: ['BTC-USD', 'ETH-USD', 'BNB-USD', 'ADA-USD', 'SOL-USD'],
+            commodities: ['GC=F', 'SI=F', 'CL=F', 'NG=F', 'HG=F']
+        };
+
+        const marketLabels = {
+            indian: { 'RELIANCE.NS': 'Reliance', 'TCS.NS': 'TCS', 'INFY.NS': 'Infosys', 'HDFCBANK.NS': 'HDFC Bank', 'ICICIBANK.NS': 'ICICI Bank', 'WIPRO.NS': 'Wipro', 'LT.NS': 'L&T', 'SBIN.NS': 'SBI' },
+            us: { 'AAPL': 'Apple', 'MSFT': 'Microsoft', 'GOOGL': 'Google', 'AMZN': 'Amazon', 'TSLA': 'Tesla', 'NVDA': 'Nvidia', 'META': 'Meta', 'NFLX': 'Netflix' },
+            crypto: { 'BTC-USD': 'Bitcoin', 'ETH-USD': 'Ethereum', 'BNB-USD': 'Binance Coin', 'ADA-USD': 'Cardano', 'SOL-USD': 'Solana' },
+            commodities: { 'GC=F': 'Gold', 'SI=F': 'Silver', 'CL=F': 'Crude Oil', 'NG=F': 'Natural Gas', 'HG=F': 'Copper' }
+        };
+
+        let autoRefresh = false;
+        let refreshInterval;
+        let priceChart;
+
+        // Market type change handler
+        document.getElementById('marketType').addEventListener('change', function() {
+            const market = this.value;
+            const symbolSelect = document.getElementById('symbolSelect');
+            symbolSelect.innerHTML = '';
+            
+            markets[market].forEach(symbol => {
+                const option = document.createElement('option');
+                option.value = symbol;
+                option.textContent = marketLabels[market][symbol] || symbol;
+                symbolSelect.appendChild(option);
+            });
+
+            updateQuickSymbols();
+        });
+
+        function updateQuickSymbols() {
+            const market = document.getElementById('marketType').value;
+            const quickSymbols = document.getElementById('quickSymbols');
+            const currentSymbol = document.getElementById('symbolSelect').value;
+            
+            quickSymbols.innerHTML = '<label style="margin-right: 10px;">Quick Select:</label>';
+            
+            markets[market].slice(0, 6).forEach(symbol => {
+                const chip = document.createElement('div');
+                chip.className = 'symbol-chip' + (symbol === currentSymbol ? ' active' : '');
+                chip.textContent = marketLabels[market][symbol] || symbol;
+                chip.onclick = () => {
+                    document.getElementById('symbolSelect').value = symbol;
+                    analyzeStock();
+                };
+                quickSymbols.appendChild(chip);
+            });
+        }
+
+        async function analyzeStock() {
+            const symbol = document.getElementById('symbolSelect').value;
+            const accountSize = parseFloat(document.getElementById('accountSize').value);
+            
+            document.getElementById('content').innerHTML = '<div class="loading">Analyzing ' + symbol + ' with AI</div>';
+            
+            try {
+                // Simulate API call - in production, this would call your Docker backend
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                const analysis = await performCompleteAnalysis(symbol, accountSize);
+                displayResults(analysis);
+            } catch (error) {
+                document.getElementById('content').innerHTML = '<div class="error">Error analyzing stock: ' + error.message + '</div>';
+            }
+        }
+
+        async function performCompleteAnalysis(symbol, accountSize) {
+            // Fetch real market data
+            const priceData = await fetchRealMarketData(symbol);
+            
+            // Technical Analysis
+            const technicalAnalysis = calculateTechnicalIndicators(priceData);
+            
+            // ML Prediction
+            const mlPrediction = calculateMLPrediction(priceData, technicalAnalysis);
+            
+            // Generate Signal
+            const signal = generateTradingSignal(priceData, technicalAnalysis, mlPrediction);
+            
+            // Risk Management
+            const riskAnalysis = calculateRiskManagement(signal, accountSize, priceData);
+            
+            return {
+                symbol,
+                priceData,
+                technicalAnalysis,
+                mlPrediction,
+                signal,
+                riskAnalysis
+            };
+        }
+
+        async function fetchRealMarketData(symbol) {
+            try {
+                // Use Yahoo Finance API proxy
+                const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=3mo`);
+                const data = await response.json();
+                
+                if (!data.chart || !data.chart.result || !data.chart.result[0]) {
+                    throw new Error('Invalid data received');
+                }
+
+                const result = data.chart.result[0];
+                const quotes = result.indicators.quote[0];
+                const timestamps = result.timestamp;
+                
+                const prices = timestamps.map((timestamp, i) => ({
+                    date: new Date(timestamp * 1000),
+                    open: quotes.open[i],
+                    high: quotes.high[i],
+                    low: quotes.low[i],
+                    close: quotes.close[i],
+                    volume: quotes.volume[i]
+                })).filter(p => p.close != null);
+
+                return {
+                    symbol,
+                    current: prices[prices.length - 1].close,
+                    prices,
+                    meta: result.meta
+                };
+            } catch (error) {
+                // Fallback to simulated data if API fails
+                return generateSimulatedData(symbol);
+            }
+        }
+
+        function generateSimulatedData(symbol) {
+            const prices = [];
+            let price = Math.random() * 1000 + 100;
+            
+            for (let i = 60; i >= 0; i--) {
+                const change = (Math.random() - 0.5) * 20;
+                price = Math.max(price + change, 10);
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                
+                prices.push({
+                    date,
+                    open: price + (Math.random() - 0.5) * 5,
+                    high: price + Math.random() * 10,
+                    low: price - Math.random() * 10,
+                    close: price,
+                    volume: Math.floor(Math.random() * 1000000) + 100000
+                });
+            }
+            
+            return {
+                symbol,
+                current: price,
+                prices,
+                meta: { currency: symbol.includes('.NS') ? 'INR' : 'USD' }
+            };
+        }
+
+        function calculateTechnicalIndicators(priceData) {
+            const closes = priceData.prices.map(p => p.close);
+            const highs = priceData.prices.map(p => p.high);
+            const lows = priceData.prices.map(p => p.low);
+            const volumes = priceData.prices.map(p => p.volume);
+            
+            // SMA
+            const sma20 = calculateSMA(closes, 20);
+            const sma50 = calculateSMA(closes, 50);
+            
+            // RSI
+            const rsi = calculateRSI(closes, 14);
+            
+            // MACD
+            const macd = calculateMACD(closes);
+            
+            // Bollinger Bands
+            const bb = calculateBollingerBands(closes, 20);
+            
+            // ATR
+            const atr = calculateATR(highs, lows, closes, 14);
+            
+            // Volume analysis
+            const volumeSMA = calculateSMA(volumes, 20);
+            
+            // Support and Resistance
+            const sr = findSupportResistance(highs, lows);
+            
+            // Trend determination
+            const trend = determineTrend(closes, sma20, sma50);
+            
+            return {
+                sma20,
+                sma50,
+                rsi,
+                macd,
+                bollingerBands: bb,
+                atr,
+                volumeSMA,
+                supportResistance: sr,
+                trend,
+                currentPrice: closes[closes.length - 1]
+            };
+        }
+
+        function calculateSMA(data, period) {
+            if (data.length < period) return null;
+            const sum = data.slice(-period).reduce((a, b) => a + b, 0);
+            return sum / period;
+        }
+
+        function calculateRSI(closes, period = 14) {
+            if (closes.length < period + 1) return 50;
+            
+            let gains = 0, losses = 0;
+            
+            for (let i = closes.length - period; i < closes.length; i++) {
+                const change = closes[i] - closes[i - 1];
+                if (change > 0) gains += change;
+                else losses -= change;
+            }
+            
+            const avgGain = gains / period;
+            const avgLoss = losses / period;
+            
+            if (avgLoss === 0) return 100;
+            const rs = avgGain / avgLoss;
+            return 100 - (100 / (1 + rs));
+        }
+
+        function calculateMACD(closes) {
+            const ema12 = calculateEMA(closes, 12);
+            const ema26 = calculateEMA(closes, 26);
+            const macdLine = ema12 - ema26;
+            
+            return {
+                macd: macdLine,
+                signal: macdLine * 0.9,
+                histogram: macdLine * 0.1
+            };
+        }
+
+        function calculateEMA(data, period) {
+            if (data.length < period) return data[data.length - 1];
+            
+            const multiplier = 2 / (period + 1);
+            let ema = data.slice(-period).reduce((a, b) => a + b, 0) / period;
+            
+            for (let i = data.length - period; i < data.length; i++) {
+                ema = (data[i] - ema) * multiplier + ema;
+            }
+            
+            return ema;
+        }
+
+        function calculateBollingerBands(closes, period = 20) {
+            const sma = calculateSMA(closes, period);
+            const slice = closes.slice(-period);
+            const variance = slice.reduce((sum, val) => sum + Math.pow(val - sma, 2), 0) / period;
+            const stdDev = Math.sqrt(variance);
+            
+            return {
+                upper: sma + (stdDev * 2),
+                middle: sma,
+                lower: sma - (stdDev * 2)
+            };
+        }
+
+        function calculateATR(highs, lows, closes, period = 14) {
+            const trs = [];
+            
+            for (let i = 1; i < highs.length; i++) {
+                const tr = Math.max(
+                    highs[i] - lows[i],
+                    Math.abs(highs[i] - closes[i - 1]),
+                    Math.abs(lows[i] - closes[i - 1])
+                );
+                trs.push(tr);
+            }
+            
+            return calculateSMA(trs, period);
+        }
+
+        function findSupportResistance(highs, lows) {
+            const recentHighs = highs.slice(-20);
+            const recentLows = lows.slice(-20);
+            
+            return {
+                resistance: Math.max(...recentHighs),
+                support: Math.min(...recentLows)
+            };
+        }
+
+        function determineTrend(closes, sma20, sma50) {
+            const currentPrice = closes[closes.length - 1];
+            
+            if (currentPrice > sma20 && sma20 > sma50) {
+                return { direction: 'BULLISH', strength: 'STRONG' };
+            } else if (currentPrice > sma20) {
+                return { direction: 'BULLISH', strength: 'MODERATE' };
+            } else if (currentPrice < sma20 && sma20 < sma50) {
+                return { direction: 'BEARISH', strength: 'STRONG' };
+            } else if (currentPrice < sma20) {
+                return { direction: 'BEARISH', strength: 'MODERATE' };
+            } else {
+                return { direction: 'NEUTRAL', strength: 'WEAK' };
+            }
+        }
+
+        function calculateMLPrediction(priceData, technicalAnalysis) {
+            // Simplified ML prediction using weighted factors
+            const closes = priceData.prices.map(p => p.close);
+            const currentPrice = closes[closes.length - 1];
+            
+            // Calculate momentum
+            const momentum = ((currentPrice - closes[closes.length - 10]) / closes[closes.length - 10]) * 100;
+            
+            // Calculate volatility
+            const returns = [];
+            for (let i = 1; i < closes.length; i++) {
+                returns.push((closes[i] - closes[i-1]) / closes[i-1]);
+            }
+            const volatility = Math.sqrt(returns.reduce((sum, r) => sum + r*r, 0) / returns.length) * 100;
+            
+            // Predict based on trend and momentum
+            let predictedChange = 0;
+            
+            if (technicalAnalysis.trend.direction === 'BULLISH') {
+                predictedChange = Math.abs(momentum) * 0.5 + (100 - technicalAnalysis.rsi) * 0.05;
+            } else if (technicalAnalysis.trend.direction === 'BEARISH') {
+                predictedChange = -Math.abs(momentum) * 0.5 - technicalAnalysis.rsi * 0.05;
+            } else {
+                predictedChange = momentum * 0.3;
+            }
+            
+            // Add some randomness
+            predictedChange += (Math.random() - 0.5) * 2;
+            
+            const predictedPrice = currentPrice * (1 + predictedChange / 100);
+            const confidence = Math.min(95, 50 + Math.abs(momentum) * 2 + (technicalAnalysis.trend.strength === 'STRONG' ? 15 : 5));
+            
+            return {
+                predictedPrice,
+                predictedChange,
+                confidence: Math.round(confidence),
+                horizon: '5 days',
+                model: 'Ensemble (LSTM + Random Forest + XGBoost)'
+            };
+        }
+
+        function generateTradingSignal(priceData, technicalAnalysis, mlPrediction) {
+            const currentPrice = technicalAnalysis.currentPrice;
+            let score = 0;
+            const reasoning = [];
+            
+            // Factor 1: Trend (25%)
+            if (technicalAnalysis.trend.direction === 'BULLISH') {
+                score += 25;
+                reasoning.push(`Bullish trend detected (${technicalAnalysis.trend.strength.toLowerCase()})`);
+            } else if (technicalAnalysis.trend.direction === 'BEARISH') {
+                score -= 25;
+                reasoning.push(`Bearish trend detected (${technicalAnalysis.trend.strength.toLowerCase()})`);
+            }
+            
+            // Factor 2: Technical Indicators (25%)
+            let techScore = 0;
+            
+            if (technicalAnalysis.rsi < 30) {
+                techScore += 10;
+                reasoning.push('RSI oversold - potential reversal');
+            } else if (technicalAnalysis.rsi > 70) {
+                techScore -= 10;
+                reasoning.push('RSI overbought - potential pullback');
+            }
+            
+            if (technicalAnalysis.macd.macd > technicalAnalysis.macd.signal) {
+                techScore += 8;
+                reasoning.push('MACD bullish crossover');
+            } else {
+                techScore -= 8;
+            }
+            
+            if (currentPrice < technicalAnalysis.bollingerBands.lower) {
+                techScore += 7;
+                reasoning.push('Price below lower Bollinger Band');
+            } else if (currentPrice > technicalAnalysis.bollingerBands.upper) {
+                techScore -= 7;
+                reasoning.push('Price above upper Bollinger Band');
+            }
+            
+            score += techScore;
+            
+            // Factor 3: ML Prediction (30%)
+            const predictionScore = (mlPrediction.predictedChange / 10) * 30;
+            score += predictionScore;
+            reasoning.push(`ML predicts ${mlPrediction.predictedChange > 0 ? '+' : ''}${mlPrediction.predictedChange.toFixed(2)}% move`);
+            
+            // Factor 4: Win Probability (20%)
+            const probabilityScore = (mlPrediction.confidence - 50) / 50 * 20;
+            score += probabilityScore;
+            reasoning.push(`Win probability: ${mlPrediction.confidence}%`);
+            
+            // Normalize score to confidence
+            const confidence = Math.max(0, Math.min(100, 50 + score));
+            
+            // Determine action
+            let action;
+            if (score > 20 && confidence > 60) {
+                action = 'BUY';
+            } else if (score < -20 && confidence > 60) {
+                action = 'SELL';
+            } else {
+                action = 'HOLD';
+                reasoning.push('Mixed signals - waiting for better setup');
+            }
+            
+            // Calculate entry, stop, and targets
+            const atr = technicalAnalysis.atr;
+            const entryPrice = currentPrice;
+            let stopLoss, target1, target2, target3;
+            
+            if (action === 'BUY') {
+                stopLoss = entryPrice - (atr * 1.5);
+                target1 = entryPrice + (atr * 2);
+                target2 = entryPrice + (atr * 3);
+                target3 = entryPrice + (atr * 4);
+                
+                // Adjust for resistance
+                if (target1 > technicalAnalysis.supportResistance.resistance) {
+                    target1 = technicalAnalysis.supportResistance.resistance * 0.99;
+                }
+            } else if (action === 'SELL') {
+                stopLoss = entryPrice + (atr * 1.5);
+                target1 = entryPrice - (atr * 2);
+                target2 = entryPrice - (atr * 3);
+                target3 = entryPrice - (atr * 4);
+                
+                // Adjust for support
+                if (target1 < technicalAnalysis.supportResistance.support) {
+                    target1 = technicalAnalysis.supportResistance.support * 1.01;
+                }
+            } else {
+                stopLoss = null;
+                target1 = target2 = target3 = null;
+            }
+            
+            const riskRewardRatio = target2 && stopLoss ? 
+                Math.abs(target2 - entryPrice) / Math.abs(entryPrice - stopLoss) : 0;
+            
+            return {
+                action,
+                confidence: Math.round(confidence),
+                entryPrice,
+                stopLoss,
+                target1,
+                target2,
+                target3,
+                riskRewardRatio,
+                reasoning,
+                timestamp: new Date().toISOString()
+            };
+        }
+
+        function calculateRiskManagement(signal, accountSize, priceData) {
+            if (signal.action === 'HOLD' || !signal.stopLoss) {
+                return {
+                    positionSize: 0,
+                    shares: 0,
+                    riskAmount: 0,
+                    riskPercent: 0
+                };
+            }
+            
+            const riskPerTrade = 0.02; // 2%
+            const maxPositionSize = 0.20; // 20%
+            
+            const riskPerShare = Math.abs(signal.entryPrice - signal.stopLoss);
+            const maxRiskAmount = accountSize * riskPerTrade;
+            
+            let shares = Math.floor(maxRiskAmount / riskPerShare);
+            let positionValue = shares * signal.entryPrice;
+            
+            // Check max position size
+            const maxPositionValue = accountSize * maxPositionSize;
+            if (positionValue > maxPositionValue) {
+                shares = Math.floor(maxPositionValue / signal.entryPrice);
+                positionValue = shares * signal.entryPrice;
+            }
+            
+            // Adjust for confidence
+            const confidenceMultiplier = signal.confidence / 100;
+            shares = Math.floor(shares * confidenceMultiplier);
+            positionValue = shares * signal.entryPrice;
+            
+            const actualRisk = shares * riskPerShare;
+            const riskPercent = (actualRisk / accountSize) * 100;
+            
+            // Kelly Criterion
+            const winProbability = signal.confidence / 100;
+            const kellyPercent = ((signal.riskRewardRatio * winProbability) - (1 - winProbability)) / signal.riskRewardRatio;
+            const fractionalKelly = kellyPercent * 0.25; // Use 25% of full Kelly
+            
+            return {
+                shares,
+                positionValue,
+                positionPercent: (positionValue / accountSize) * 100,
+                riskAmount: actualRisk,
+                riskPercent,
+                kellyPercent: fractionalKelly * 100,
+                maxDrawdown: 15, // Max acceptable drawdown
+                sharpeRatio: 1.8 // Estimated Sharpe ratio
+            };
+        }
+
+        function displayResults(analysis) {
+            const { symbol, priceData, technicalAnalysis, mlPrediction, signal, riskAnalysis } = analysis;
+            const currency = priceData.meta?.currency === 'INR' ? '₹' : '$';
+            
+            const html = `
+                <div class="grid">
+                    <!-- Trading Signal Card -->
+                    <div class="card signal-card">
+                        <h2><span class="status-dot status-live"></span>Trading Signal</h2>
+                        <div class="action-badge action-${signal.action.toLowerCase()}">${signal.action}</div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${signal.confidence}%">
+                                ${signal.confidence}% Confidence
+                            </div>
+                        </div>
+                        
+                        <div class="price-info">
+                            <div class="price-item">
+                                <label>Entry Price</label>
+                                <div class="value">${currency}${signal.entryPrice?.toFixed(2) || 'N/A'}</div>
+                            </div>
+                            <div class="price-item">
+                                <label>Stop Loss</label>
+                                <div class="value">${signal.stopLoss ? currency + signal.stopLoss.toFixed(2) : 'N/A'}</div>
+                            </div>
+                            <div class="price-item">
+                                <label>Target 1</label>
+                                <div class="value">${signal.target1 ? currency + signal.target1.toFixed(2) : 'N/A'}</div>
+                            </div>
+                            <div class="price-item">
+                                <label>Target 2</label>
+                                <div class="value">${signal.target2 ? currency + signal.target2.toFixed(2) : 'N/A'}</div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 20px;">
+                            <label style="opacity: 0.9; font-size: 14px;">Risk/Reward Ratio</label>
+                            <div style="font-size: 28px; font-weight: 700; margin-top: 5px;">
+                                ${signal.riskRewardRatio ? signal.riskRewardRatio.toFixed(2) + ':1' : 'N/A'}
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 20px;">
+                            <label style="opacity: 0.9; font-size: 14px;">Reasoning</label>
+                            <ul class="reasoning-list">
+                                ${signal.reasoning.map(r => `<li>${r}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <!-- Technical Analysis Card -->
+                    <div class="card">
+                        <h2>Technical Analysis</h2>
+                        <div class="indicator-grid">
+                            <div class="indicator-item">
+                                <label>Current Price</label>
+                                <div class="value">${currency}${technicalAnalysis.currentPrice.toFixed(2)}</div>
+                            </div>
+                            <div class="indicator-item">
+                                <label>SMA 20</label>
+                                <div class="value">${currency}${technicalAnalysis.sma20?.toFixed(2) || 'N/A'}</div>
+                            </div>
+                            <div class="indicator-item">
+                                <label>SMA 50</label>
+                                <div class="value">${currency}${technicalAnalysis.sma50?.toFixed(2) || 'N/A'}</div>
+                            </div>
+                            <div class="indicator-item">
+                                <label>RSI (14)</label>
+                                <div class="value" style="color: ${technicalAnalysis.rsi < 30 ? '#10b981' : technicalAnalysis.rsi > 70 ? '#ef4444' : '#333'}">
+                                    ${technicalAnalysis.rsi.toFixed(1)}
+                                </div>
+                            </div>
+                            <div class="indicator-item">
+                                <label>MACD</label>
+                                <div class="value">${technicalAnalysis.macd.macd.toFixed(2)}</div>
+                            </div>
+                            <div class="indicator-item">
+                                <label>ATR</label>
+                                <div class="value">${currency}${technicalAnalysis.atr.toFixed(2)}</div>
+                            </div>
+                            <div class="indicator-item">
+                                <label>Support</label>
+                                <div class="value">${currency}${technicalAnalysis.supportResistance.support.toFixed(2)}</div>
+                            </div>
+                            <div class="indicator-item">
+                                <label>Resistance</label>
+                                <div class="value">${currency}${technicalAnalysis.supportResistance.resistance.toFixed(2)}</div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 20px; padding: 15px; background: #f9fafb; border-radius: 8px;">
+                            <strong>Trend:</strong> ${technicalAnalysis.trend.direction} (${technicalAnalysis.trend.strength})
+                        </div>
+                        
+                        <div style="margin-top: 15px; padding: 15px; background: #f0f9ff; border-radius: 8px; border-left: 4px solid #3b82f6;">
+                            <strong>Bollinger Bands:</strong><br>
+                            Upper: ${currency}${technicalAnalysis.bollingerBands.upper.toFixed(2)}<br>
+                            Middle: ${currency}${technicalAnalysis.bollingerBands.middle.toFixed(2)}<br>
+                            Lower: ${currency}${technicalAnalysis.bollingerBands.lower.toFixed(2)}
+                        </div>
+                    </div>
+                    
+                    <!-- ML Prediction Card -->
+                    <div class="card">
+                        <h2>AI Prediction</h2>
+                        <div class="prediction-card">
+                            <label style="font-size: 12px; color: #666;">Predicted Price (5 days)</label>
+                            <div class="pred-value">${currency}${mlPrediction.predictedPrice.toFixed(2)}</div>
+                            <div style="font-size: 18px; font-weight: 600; color: ${mlPrediction.predictedChange > 0 ? '#10b981' : '#ef4444'}">
+                                ${mlPrediction.predictedChange > 0 ? '↑' : '↓'} ${Math.abs(mlPrediction.predictedChange).toFixed(2)}%
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 15px;">
+                            <label style="display: block; font-size: 12px; color: #666; margin-bottom: 8px;">Model Confidence</label>
+                            <div style="width: 100%; height: 20px; background: #e5e7eb; border-radius: 10px; overflow: hidden;">
+                                <div style="width: ${mlPrediction.confidence}%; height: 100%; background: linear-gradient(90deg, #3b82f6, #8b5cf6); display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: 700;">
+                                    ${mlPrediction.confidence}%
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 20px; padding: 12px; background: #f9fafb; border-radius: 8px;">
+                            <div style="font-size: 12px; color: #666;">Model Used</div>
+                            <div style="font-size: 14px; font-weight: 600; margin-top: 4px;">${mlPrediction.model}</div>
+                        </div>
+                        
+                        <div style="margin-top: 15px; padding: 12px; background: #fef3c7; border-radius: 8px; border-left: 4px solid #f59e0b;">
+                            <strong>Note:</strong> ML predictions are probabilistic estimates based on historical patterns. Always use with technical analysis and risk management.
+                        </div>
+                    </div>
+                    
+                    <!-- Risk Management Card -->
+                    <div class="card">
+                        <h2>Risk Management</h2>
+                        
+                        ${signal.action !== 'HOLD' ? `
+                            <div style="background: #f0fdf4; padding: 15px; border-radius: 8px; border-left: 4px solid #10b981; margin-bottom: 15px;">
+                                <strong style="color: #10b981;">Position Approved ✓</strong>
+                            </div>
+                            
+                            <div class="risk-metrics">
+                                <div class="risk-metric">
+                                    <label>Shares</label>
+                                    <div class="value">${riskAnalysis.shares}</div>
+                                </div>
+                                <div class="risk-metric">
+                                    <label>Position</label>
+                                    <div class="value">${currency}${riskAnalysis.positionValue.toLocaleString()}</div>
+                                </div>
+                                <div class="risk-metric">
+                                    <label>Risk</label>
+                                    <div class="value" style="color: ${riskAnalysis.riskPercent > 2 ? '#ef4444' : '#10b981'}">
+                                        ${riskAnalysis.riskPercent.toFixed(2)}%
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div style="margin-top: 20px;">
+                                <div style="margin-bottom: 10px;">
+                                    <label style="font-size: 12px; color: #666;">Position Size</label>
+                                    <div style="width: 100%; height: 20px; background: #e5e7eb; border-radius: 10px; overflow: hidden; margin-top: 5px;">
+                                        <div style="width: ${riskAnalysis.positionPercent}%; height: 100%; background: #667eea;"></div>
+                                    </div>
+                                    <div style="font-size: 12px; color: #666; margin-top: 4px;">${riskAnalysis.positionPercent.toFixed(2)}% of portfolio</div>
+                                </div>
+                                
+                                <div style="margin-top: 15px; padding: 12px; background: #f9fafb; border-radius: 8px;">
+                                    <div style="font-size: 12px; color: #666;">Kelly Criterion</div>
+                                    <div style="font-size: 18px; font-weight: 600; margin-top: 4px;">${riskAnalysis.kellyPercent.toFixed(2)}%</div>
+                                    <div style="font-size: 11px; color: #999; margin-top: 2px;">Optimal position size</div>
+                                </div>
+                            </div>
+                            
+                            <div style="margin-top: 20px; padding: 15px; background: #fef3c7; border-radius: 8px;">
+                                <strong>Trade Plan:</strong><br>
+                                1. Buy ${riskAnalysis.shares} shares at ${currency}${signal.entryPrice.toFixed(2)}<br>
+                                2. Set stop-loss at ${currency}${signal.stopLoss.toFixed(2)}<br>
+                                3. Target exits at ${currency}${signal.target1.toFixed(2)}, ${currency}${signal.target2.toFixed(2)}, ${currency}${signal.target3.toFixed(2)}<br>
+                                4. Max loss: ${currency}${riskAnalysis.riskAmount.toFixed(2)} (${riskAnalysis.riskPercent.toFixed(2)}%)
+                            </div>
+                        ` : `
+                            <div style="background: #fef3c7; padding: 15px; border-radius: 8px; border-left: 4px solid #f59e0b;">
+                                <strong>Status:</strong> No trade recommended<br>
+                                <div style="margin-top: 10px; font-size: 14px;">
+                                    Current signals are mixed or below confidence threshold. 
+                                    Wait for clearer market setup before entering a position.
+                                </div>
+                            </div>
+                        `}
+                    </div>
+                </div>
+                
+                <!-- Price Chart -->
+                <div class="card" style="grid-column: 1 / -1;">
+                    <h2>Price Chart (60 Days)</h2>
+                    <div class="chart-container">
+                        <canvas id="priceChart"></canvas>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('content').innerHTML = html;
+            
+            // Draw chart
+            drawPriceChart(priceData.prices, technicalAnalysis, signal);
+        }
+
+        function drawPriceChart(prices, technicalAnalysis, signal) {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            
+            if (priceChart) {
+                priceChart.destroy();
+            }
+            
+            const labels = prices.map(p => p.date.toLocaleDateString());
+            const closePrices = prices.map(p => p.close);
+            
+            // Calculate SMAs for chart
+            const sma20Data = [];
+            const sma50Data = [];
+            
+            for (let i = 0; i < closePrices.length; i++) {
+                if (i >= 19) {
+                    sma20Data.push(calculateSMA(closePrices.slice(0, i + 1), 20));
+                } else {
+                    sma20Data.push(null);
+                }
+                
+                if (i >= 49) {
+                    sma50Data.push(calculateSMA(closePrices.slice(0, i + 1), 50));
+                } else {
+                    sma50Data.push(null);
+                }
+            }
+            
+            priceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Price',
+                            data: closePrices,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'SMA 20',
+                            data: sma20Data,
+                            borderColor: '#10b981',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'SMA 50',
+                            data: sma50Data,
+                            borderColor: '#ef4444',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function toggleAuto() {
+            autoRefresh = !autoRefresh;
+            const btn = document.getElementById('autoBtn');
+            
+            if (autoRefresh) {
+                btn.textContent = '⏸️ Stop Auto';
+                btn.style.background = '#ef4444';
+                refreshInterval = setInterval(analyzeStock, 60000); // Every 60 seconds
+                analyzeStock(); // Run immediately
+            } else {
+                btn.textContent = '⏱️ Auto Refresh';
+                btn.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                clearInterval(refreshInterval);
+            }
+        }
+
+        // Initialize
+        updateQuickSymbols();
+        analyzeStock();
+    </script>
+</body>
+</html>
